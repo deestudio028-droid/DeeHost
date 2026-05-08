@@ -28,11 +28,6 @@ It allows users to:
 - 🎨 Custom HTML/CSS/JS Hosting
 
 ---
-
-# 📸 Screenshots
-
-
-
 # 🛠 Tech Stack
 
 - Node.js
