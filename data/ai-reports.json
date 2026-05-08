@@ -1,1 +1,101 @@
-{}
+[
+  {
+    "timestamp": "2026-05-08T17:03:12.214Z",
+    "folderId": "1BNLYAOGasFatIyfuihCY5tpP0koSJ3Z-",
+    "userId": "109682888937725160410",
+    "framework": "Static HTML",
+    "confidence": "high",
+    "readinessScore": 85,
+    "status": "ready",
+    "fileCount": 2,
+    "hasPackageJson": false,
+    "hasReadme": false,
+    "hasIndexHtml": true,
+    "beginnerExplanation": "This project is considered mostly ready for deployment! It's a simple website built with HTML and has only two files. The readiness score of 80 means it's good, but there's room for improvement. It's 'ready' in the sense that it doesn't have major issues preventing deployment, but we can make it even better.",
+    "deploymentProblems": [
+      {
+        "severity": "medium",
+        "problem": "Missing dependencies. This Static HTML project doesn't appear to use any external libraries or frameworks beyond HTML itself.",
+        "fix": "No action needed – this is expected for a basic HTML project."
+      }
+    ],
+    "optimizationSuggestions": [
+      "Consider adding a favicon for a better user experience.",
+      "Ensure the website is responsive (looks good on different screen sizes) – this is a standard best practice for modern websites."
+    ],
+    "deploymentAdvice": "Deploying this project is straightforward. You can upload the 'index.html' file to any web server or hosting provider.",
+    "recommendedBuildCommand": "None – this project doesn't require a build process.",
+    "recommendedOutputFolder": "/index.html (or the root directory of your web server)."
+  },
+  {
+    "timestamp": "2026-05-08T17:06:29.757Z",
+    "folderId": "1BNLYAOGasFatIyfuihCY5tpP0koSJ3Z-",
+    "userId": "109682888937725160410",
+    "framework": "Static HTML",
+    "confidence": "high",
+    "readinessScore": 85,
+    "status": "ready",
+    "fileCount": 2,
+    "hasPackageJson": false,
+    "hasReadme": false,
+    "hasIndexHtml": true,
+    "beginnerExplanation": "This project is considered 'ready' for deployment, with a readiness score of 80. It's a simple website built with Static HTML. It contains two files: `deehost.json` and `index.html`. The analyzer found no specific problems, but there's room for improvement.",
+    "deploymentProblems": [],
+    "optimizationSuggestions": [
+      "Consider using a more robust framework for larger projects. While Static HTML is suitable for simple sites, it lacks features like dynamic content management and advanced performance optimization.",
+      "Explore options for image optimization to improve loading times.",
+      "Basic HTML validation and accessibility checks are recommended for all web projects."
+    ],
+    "deploymentAdvice": "Deploy this project to any standard web server that supports HTML files. Ensure the `index.html` file is served as the default page.",
+    "recommendedBuildCommand": "No specific build command is needed for Static HTML. Simply upload the `index.html` and `deehost.json` files to your web server.",
+    "recommendedOutputFolder": "The output folder is not specified in the provided project information. You will need to determine this based on your deployment environment."
+  },
+  {
+    "timestamp": "2026-05-08T17:07:11.645Z",
+    "folderId": "19wEgGdVhc55Z92TIyb_re-qCaXkhKEFG",
+    "userId": "109682888937725160410",
+    "framework": "Static HTML",
+    "confidence": "high",
+    "readinessScore": 85,
+    "status": "ready",
+    "fileCount": 4,
+    "hasPackageJson": false,
+    "hasReadme": false,
+    "hasIndexHtml": true,
+    "beginnerExplanation": "This project is considered 'ready' for deployment, with a readiness score of 80. It's a simple website built with HTML, JavaScript, and CSS. The analyzer found 4 files and a basic folder structure. This means it's a straightforward deployment – just upload these files to a web server.",
+    "deploymentProblems": [],
+    "optimizationSuggestions": [
+      "Consider using a more robust build process (like Vite) for larger projects.",
+      "Optimize images for faster loading times.",
+      "Implement responsive design for different screen sizes."
+    ],
+    "deploymentAdvice": "Deploy to any standard web server. Ensure the 'index.html' file is served as the default page.",
+    "recommendedBuildCommand": "None (This project doesn't require a build step).",
+    "recommendedOutputFolder": "/var/www/html"
+  },
+  {
+    "timestamp": "2026-05-08T17:07:57.688Z",
+    "folderId": "1CRF4Xcm7NEtFW8A-br5fX2PHucqzCF6m",
+    "userId": "109682888937725160410",
+    "framework": "Unknown",
+    "confidence": "low",
+    "readinessScore": 50,
+    "status": "needs_analysis",
+    "fileCount": 0,
+    "hasPackageJson": false,
+    "hasReadme": false,
+    "hasIndexHtml": false,
+    "beginnerExplanation": "This project is currently in a state where we need to analyze it further to determine its deployment readiness. The readiness score is 0, meaning it hasn't been assessed yet. We've found some basic files like package.json, requirements.txt, viteConfig.js, and a readme, but we need more information to understand how they fit together and whether the project is prepared for deployment.",
+    "deploymentProblems": [
+      {
+        "severity": "high",
+        "problem": "Framework Unknown",
+        "fix": "Identify the specific JavaScript framework (e.g., React, Vue, Angular) used in the project. This is crucial for selecting the correct deployment tools and configurations."
+      }
+    ],
+    "optimizationSuggestions": [],
+    "deploymentAdvice": "Before deploying, ensure you have a clear understanding of your target environment (e.g., web server, cloud platform).",
+    "recommendedBuildCommand": "We cannot recommend a specific build command as the framework is unknown. Once the framework is identified, the appropriate build command can be determined (e.g., `npm run build`, `yarn build`).",
+    "recommendedOutputFolder": "The project's output folder is not specified. It's recommended to define a consistent output folder for deployment (e.g., 'dist', 'build')."
+  }
+]

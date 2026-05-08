@@ -179,6 +179,37 @@ DEEHOST/
 ```
 
 ---
+# 🖼 Screenshots
+
+## 🏠 Landing Page
+
+![Landing Page](./screenshots/landing.png)
+
+---
+
+## 🧠 AI Dashboard
+
+![Dashboard](./screenshots/dashboard.png)
+
+---
+
+## 📊 Workspace Analysis
+
+![Workspace Analysis](./screenshots/workspace-analysis.png)
+
+---
+
+## 🚀 AI Deployment Review
+
+![Deployment Review](./screenshots/deploy-review.png)
+
+---
+
+## ⚡ Deployment Intelligence
+
+![Analysis](./screenshots/analysis.png)
+
+---
 
 # ⚙️ Installation
 
