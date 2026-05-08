@@ -31,15 +31,7 @@ It allows users to:
 
 # 📸 Screenshots
 
-## Dashboard
 
-![Dashboard](./screenshots/dashboard.png)
-
-## Public Website
-
-![Website](./screenshots/website.png)
-
----
 
 # 🛠 Tech Stack
 
@@ -81,7 +73,7 @@ DEEHOST/
 ## Clone Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/deehost.git
+https://github.com/deestudio028-droid/DeeHost.git
 ```
 
 ---
