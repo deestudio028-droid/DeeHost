@@ -1,5 +1,3 @@
----
-
 # 🚀 DEEHOST
 
 > Host websites directly from Google Drive.
@@ -7,48 +5,46 @@
 DEEHOST is a lightweight cloud hosting platform that allows users to deploy and host static websites directly from their Google Drive.
 
 Built using:
-
-* Node.js
-* Express.js
-* Google OAuth 2.0
-* Google Drive API
+- Node.js
+- Express.js
+- Google OAuth 2.0
+- Google Drive API
 
 Users can:
-
-* Login with Google
-* Deploy websites instantly
-* Host public or private websites
-* Stream HTML/CSS/JS directly from Google Drive
-* Share hosted websites publicly without exposing Drive access
+- Login with Google
+- Deploy websites instantly
+- Host public or private websites
+- Stream HTML/CSS/JS directly from Google Drive
+- Share hosted websites publicly without exposing Drive access
 
 ---
 
 # ✨ Features
 
-* 🌍 Public Website Hosting
-* 🔒 Private Website Support
-* 🚀 One Click Deployment
-* 📂 Google Drive as Storage Backend
-* ⚡ Fast File Streaming
-* 🧠 Dynamic Deployment Registry
-* 🎨 Static HTML/CSS/JS Hosting
-* 🔑 Google OAuth Authentication
-* 📦 Deployment Metadata System
-* 🌐 Public Shareable URLs
+- 🌍 Public Website Hosting
+- 🔒 Private Website Support
+- 🚀 One Click Deployment
+- 📂 Google Drive as Storage Backend
+- ⚡ Fast File Streaming
+- 🧠 Dynamic Deployment Registry
+- 🎨 Static HTML/CSS/JS Hosting
+- 🔑 Google OAuth Authentication
+- 📦 Deployment Metadata System
+- 🌐 Public Shareable URLs
 
 ---
 
 # 🛠 Tech Stack
 
-| Technology       | Usage                |
-| ---------------- | -------------------- |
-| Node.js          | Backend Runtime      |
-| Express.js       | Web Server           |
-| Passport.js      | Authentication       |
-| Google OAuth 2.0 | User Login           |
+| Technology | Usage |
+|---|---|
+| Node.js | Backend Runtime |
+| Express.js | Web Server |
+| Passport.js | Authentication |
+| Google OAuth 2.0 | User Login |
 | Google Drive API | File Hosting Backend |
-| Axios            | API Requests         |
-| FS Extra         | File Utilities       |
+| Axios | API Requests |
+| FS Extra | File Utilities |
 
 ---
 
@@ -109,9 +105,8 @@ npm install
 1. Open Google Cloud Console
 2. Create a new project
 3. Enable:
-
-   * Google Drive API
-   * Google OAuth API
+   - Google Drive API
+   - Google OAuth API
 
 ---
 
@@ -250,10 +245,10 @@ DEEHOST does NOT directly expose Google Drive files publicly.
 
 Instead:
 
-* Files stay inside Google Drive
-* DEEHOST streams files securely
-* Public visitors access websites through the DEEHOST server
-* Deployment metadata maps routes to Drive file IDs
+- Files stay inside Google Drive
+- DEEHOST streams files securely
+- Public visitors access websites through the DEEHOST server
+- Deployment metadata maps routes to Drive file IDs
 
 This creates a lightweight hosting layer powered entirely by Google Drive.
 
@@ -261,22 +256,22 @@ This creates a lightweight hosting layer powered entirely by Google Drive.
 
 # 🔥 Future Plans
 
-* 🌐 Custom Domains
-* 📦 ZIP Upload Deployments
-* ⚡ Auto Build System
-* 🧠 AI Deployment Assistant
-* 📊 Analytics Dashboard
-* 🚀 CDN Caching
-* 🖥 CLI Tool
-* 🌍 Global Edge Hosting
-* 🔄 Live Reload Deployments
-* 📱 Mobile Dashboard
+- 🌐 Custom Domains
+- 📦 ZIP Upload Deployments
+- ⚡ Auto Build System
+- 🧠 AI Deployment Assistant
+- 📊 Analytics Dashboard
+- 🚀 CDN Caching
+- 🖥 CLI Tool
+- 🌍 Global Edge Hosting
+- 🔄 Live Reload Deployments
+- 📱 Mobile Dashboard
 
 ---
 
 # 👨‍💻 Creator
 
-Built with ❤️ by Deepak
+Built with ❤️ by Deepak  
 Founder of DeeStudio
 
 ---
@@ -291,9 +286,9 @@ MIT License
 
 If you like this project:
 
-* Star the repository ⭐
-* Share the project 🚀
-* Contribute ideas 💡
+- Star the repository ⭐
+- Share the project 🚀
+- Contribute ideas 💡
 
 ---
 
