@@ -5,6 +5,15 @@ const fs = require("fs-extra");
 
 const { getDrive } = require("../services/googleDriveService");
 
+const BASE_URL =
+    process.env.NODE_ENV === "production"
+        ? "https://deehost.onrender.com"
+        : "http://localhost:3000";
+
+function getProjectSlug(projectId) {
+    return `project-${projectId}`;
+}
+
 // ======================================
 // DEPLOYMENT REVIEW PAGE (AI REQUIRED)
 // ======================================
@@ -1061,7 +1070,8 @@ router.post("/deploy/:folderId/confirm", async (req, res) => {
 
         const deployment = await buildDeployment(folderId, req);
 
-        const slug = req.query.slug || `project-${Date.now()}`;
+        const projectId = folderId;
+        const slug = getProjectSlug(projectId);
         deployment.slug = slug;
 
         let deployments = {};
@@ -1073,7 +1083,7 @@ router.post("/deploy/:folderId/confirm", async (req, res) => {
 
         await fs.writeJson("./deployments.json", deployments, { spaces: 2 });
 
-        const publicUrl = `http://localhost:3000/${slug}`;
+        const publicUrl = `${BASE_URL}/${slug}`;
 
         return res.json({
             success: true,
