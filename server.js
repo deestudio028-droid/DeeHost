@@ -43,11 +43,14 @@ passport.deserializeUser((user, done) => {
 });
 
 passport.use(new GoogleStrategy(
-    {
-        clientID: process.env.CLIENT_ID,
-        clientSecret: process.env.CLIENT_SECRET,
-        callbackURL: "/auth/google/callback"
-    },
+{
+    clientID: process.env.CLIENT_ID,
+    clientSecret: process.env.CLIENT_SECRET,
+    callbackURL:
+      process.env.NODE_ENV === "production"
+        ? "https://deehost.onrender.com/auth/google/callback"
+        : "http://localhost:3000/auth/google/callback",
+},
 
     (accessToken, refreshToken, profile, done) => {
         profile.accessToken = accessToken;
