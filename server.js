@@ -6,16 +6,36 @@ const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 
 const { google } = require("googleapis");
+const fs = require("fs-extra");
+const dbService = require("./services/dbService");
 
 const siteRoutes = require("./routes/siteRoutes");
 const deployRoutes = require("./routes/deployRoutes");
 const aiRoutes = require("./routes/aiRoutes");
+const dockerRoutes = require("./routes/dockerRoutes");
 
 const app = express();
 
 // Parse JSON/form bodies for API and deployment confirmation routes.
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Content Security Policy middleware to prevent Chrome DevTools CSP blocking
+app.use((req, res, next) => {
+    res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https: http:; connect-src 'self' ws: wss: http: https:;"
+    );
+    next();
+});
+
+// Chrome DevTools probe endpoint to prevent 404 console errors
+app.get("/.well-known/appspecific/com.chrome.devtools.json", (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Content-Type", "application/json");
+    res.status(200).json({ status: "ok" });
+});
+
 
 // ==============================
 // SESSION
@@ -457,9 +477,9 @@ app.get("/", async (req, res) => {
             auth: oauth2Client
         });
 
-        // Find DEEHOST_PROJECTS
+        // Find DEEHOST_PROJECTS (excluding trashed/deleted folders)
         const folderResponse = await drive.files.list({
-            q: "name='DEEHOST_PROJECTS' and mimeType='application/vnd.google-apps.folder'",
+            q: "name='DEEHOST_PROJECTS' and mimeType='application/vnd.google-apps.folder' and trashed=false",
             fields: "files(id, name)"
         });
 
@@ -469,13 +489,31 @@ app.get("/", async (req, res) => {
             return res.send("DEEHOST_PROJECTS folder not found");
         }
 
-        // Get all project folders
+        // Get all project folders (excluding trashed/deleted folders)
         const projectsResponse = await drive.files.list({
-            q: `'${mainFolder.id}' in parents and mimeType='application/vnd.google-apps.folder'`,
+            q: `'${mainFolder.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
             fields: "files(id, name)"
         });
 
-        const projects = projectsResponse.data.files;
+        // Deduplicate unique project folders by ID
+        const seenIds = new Set();
+        const projects = (projectsResponse.data.files || []).filter(f => {
+            if (seenIds.has(f.id)) return false;
+            seenIds.add(f.id);
+            return true;
+        });
+
+        let deployments = await dbService.getAllDeployments();
+        if (Object.keys(deployments).length === 0 && await fs.pathExists("./deployments.json")) {
+            try {
+                const content = await fs.readFile("./deployments.json", "utf8");
+                if (content.trim()) {
+                    deployments = JSON.parse(content);
+                }
+            } catch (e) {
+                deployments = {};
+            }
+        }
 
         const projectsData = [];
 
@@ -507,7 +545,49 @@ app.get("/", async (req, res) => {
                 }
             }
 
-            projectsData.push({ id: project.id, name: project.name, config });
+            const slug = `project-${project.id}`;
+            const existingDep = deployments[slug] || Object.values(deployments).find(d => d.folderId === project.id);
+
+            projectsData.push({
+                id: project.id,
+                name: project.name,
+                config,
+                isDeployed: Boolean(existingDep),
+                slug: existingDep ? existingDep.slug : slug,
+                source: "gdrive"
+            });
+        }
+
+        // Include Docker, Docker Compose, and GitHub deployments in dashboard cards
+        for (const slug in deployments) {
+            const dep = deployments[slug];
+            if (!dep) continue;
+
+            const isDocker = dep.source === "docker" || dep.source === "docker-compose";
+            const isGithub = dep.source === "github";
+
+            if (isDocker || isGithub) {
+                const repoName = dep.repoUrl ? dep.repoUrl.split("/").pop().replace(/\.git$/, "") : slug;
+                const displayName = dep.containerName
+                    ? dep.containerName.replace(/^deehost-cmp-|^deehost-ctn-/, "")
+                    : repoName;
+
+                projectsData.push({
+                    id: slug,
+                    name: displayName,
+                    config: {
+                        name: displayName,
+                        description: isDocker
+                            ? `${dep.source === 'docker-compose' ? 'Docker Compose Service' : 'Docker Container'} (Port ${dep.hostPort})`
+                            : `GitHub Repo (${dep.branch || "main"})`
+                    },
+                    isDeployed: true,
+                    slug: dep.slug || slug,
+                    source: dep.source || "docker",
+                    hostPort: dep.hostPort,
+                    containerStatus: dep.containerStatus || "running"
+                });
+            }
         }
 
         res.send(`<!doctype html>
@@ -882,6 +962,7 @@ app.get("/", async (req, res) => {
                                     </div>
                                     <div class="controls">
                                         <button id="analyzeAllBtn" class="btn btn-ghost">Analyze All Projects</button>
+                                        <button id="deployDockerBtn" class="btn btn-primary" style="background:linear-gradient(135deg, #38bdf8, #2563eb); color:#ffffff; font-weight:800;">🐳 Deploy Container (Dockerfile)</button>
                                         <a href="/drive-files" class="btn btn-ghost">Drive Files</a>
                                     </div>
                                 </div>
@@ -1161,12 +1242,52 @@ app.get("/", async (req, res) => {
                         const last = el('div','small'); last.style.marginTop='8px'; last.textContent='Last analysis: —'; card.appendChild(last);
 
                         const actions = el('div','card-actions');
-                        const deploy = el('a');
-                        deploy.href = '/deploy/' + encodeURIComponent(p.id) + '?slug=' + encodeURIComponent(p.config.name||p.name);
-                        deploy.className='btn btn-ghost';
-                        deploy.textContent='Deploy';
-                        actions.appendChild(deploy);
-                        const open = el('a','btn btn-ghost'); open.href = '/site/' + encodeURIComponent(p.id); open.textContent='Open Site'; actions.appendChild(open);
+                        if (p.source === 'docker' || p.source === 'docker-compose') {
+                            const open = el('a','btn btn-primary');
+                            open.href = 'http://localhost:' + p.hostPort;
+                            open.target = '_blank';
+                            open.textContent = '🚀 Open Container';
+                            actions.appendChild(open);
+
+                            const toggleBtn = el('button', 'btn btn-ghost');
+                            toggleBtn.textContent = p.containerStatus === 'stopped' ? '▶ Start' : '⏹ Stop';
+                            toggleBtn.onclick = async () => {
+                                const action = p.containerStatus === 'stopped' ? 'start' : 'stop';
+                                toggleBtn.disabled = true;
+                                toggleBtn.textContent = '...';
+                                try {
+                                    const r = await fetch('/api/docker/' + action + '/' + encodeURIComponent(p.slug), { method: 'POST' });
+                                    if (r.ok) {
+                                        p.containerStatus = action === 'start' ? 'running' : 'stopped';
+                                        toggleBtn.textContent = p.containerStatus === 'stopped' ? '▶ Start' : '⏹ Stop';
+                                        alert('Container ' + action + 'ed successfully!');
+                                    }
+                                } catch (e) { alert('Action failed: ' + e.message); }
+                                toggleBtn.disabled = false;
+                            };
+                            actions.appendChild(toggleBtn);
+
+                            const logsBtn = el('button', 'btn btn-ghost');
+                            logsBtn.textContent = '📜 Logs';
+                            logsBtn.onclick = async () => {
+                                try {
+                                    const r = await fetch('/api/docker/logs/' + encodeURIComponent(p.slug));
+                                    const j = await r.json();
+                                    alert('--- Docker Logs for ' + p.name + ' ---\\n\\n' + (j.logs || 'No logs available'));
+                                } catch (e) { alert('Failed to fetch logs: ' + e.message); }
+                            };
+                            actions.appendChild(logsBtn);
+                        } else if (p.isDeployed && p.slug) {
+                            const open = el('a','btn btn-primary');
+                            open.href = '/' + encodeURIComponent(p.slug);
+                            open.textContent = '🚀 Open Site';
+                            actions.appendChild(open);
+                        } else {
+                            const deploy = el('a','btn btn-primary');
+                            deploy.href = '/deploy/' + encodeURIComponent(p.id) + '?slug=' + encodeURIComponent(p.config.name||p.name);
+                            deploy.textContent = 'Deploy';
+                            actions.appendChild(deploy);
+                        }
                         card.appendChild(actions);
 
                         projectsRoot.appendChild(card);
@@ -1325,6 +1446,81 @@ app.get("/", async (req, res) => {
                     renderProjects();
                     setTimeout(()=>updateAllStatuses(),400);
                 </script>
+
+                <!-- Docker Deploy Modal -->
+                <div id="dockerModal" style="display:none; position:fixed; inset:0; z-index:999; background:rgba(2,8,18,0.85); backdrop-filter:blur(12px); align-items:center; justify-content:center; padding:18px;">
+                    <div style="background:#0b1728; border:1px solid rgba(56,189,248,0.25); border-radius:20px; width:min(520px, 95vw); padding:24px; color:#eaf3ff; box-shadow:0 24px 80px rgba(0,0,0,0.6);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                            <h3 style="margin:0; font-size:1.25rem;">🐳 Deploy Container from GitHub (Dockerfile Required)</h3>
+                            <button id="closeDockerModal" style="background:none; border:none; color:#acc2d8; font-size:1.6rem; cursor:pointer;">&times;</button>
+                        </div>
+                        <form id="dockerDeployForm">
+                            <label style="display:block; font-size:0.86rem; margin-bottom:6px; color:#acc2d8;">GitHub Repository URL</label>
+                            <input type="url" id="dockerRepoUrl" placeholder="https://github.com/owner/repository" required style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.25); background:rgba(255,255,255,0.04); color:#fff; font-size:0.95rem; margin-bottom:14px;" />
+
+                            <label style="display:block; font-size:0.86rem; margin-bottom:6px; color:#acc2d8;">Branch (Default: main)</label>
+                            <input type="text" id="dockerBranch" value="main" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.25); background:rgba(255,255,255,0.04); color:#fff; font-size:0.95rem; margin-bottom:14px;" />
+
+                            <label style="display:block; font-size:0.86rem; margin-bottom:6px; color:#acc2d8;">Custom Host Port (Optional - Auto assigned if blank)</label>
+                            <input type="number" id="dockerCustomPort" placeholder="e.g. 8085" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.25); background:rgba(255,255,255,0.04); color:#fff; font-size:0.95rem; margin-bottom:16px;" />
+
+                            <div style="display:flex; gap:10px;">
+                                <button type="button" id="cancelDockerBtn" class="btn btn-ghost" style="flex:1;">Cancel</button>
+                                <button type="submit" id="submitDockerBtn" class="btn btn-primary" style="flex:1; background:linear-gradient(135deg, #38bdf8, #2563eb); color:#ffffff; font-weight:800;">Build & Deploy Container</button>
+                            </div>
+                            <div id="dockerStatusMsg" style="margin-top:14px; font-size:0.9rem; color:#38bdf8; text-align:center;"></div>
+                        </form>
+                    </div>
+                </div>
+
+                <script>
+                    // Docker Container Deploy Modal Handlers
+                    const getDockerModal = () => document.getElementById("dockerModal");
+                    const deployDockerBtn = document.getElementById("deployDockerBtn");
+                    const closeDockerModal = document.getElementById("closeDockerModal");
+                    const cancelDockerBtn = document.getElementById("cancelDockerBtn");
+                    const dockerDeployForm = document.getElementById("dockerDeployForm");
+
+                    if (deployDockerBtn) deployDockerBtn.onclick = () => { const m = getDockerModal(); if (m) m.style.display = "flex"; };
+                    if (closeDockerModal) closeDockerModal.onclick = () => { const m = getDockerModal(); if (m) m.style.display = "none"; };
+                    if (cancelDockerBtn) cancelDockerBtn.onclick = () => { const m = getDockerModal(); if (m) m.style.display = "none"; };
+
+                    if (dockerDeployForm) {
+                        dockerDeployForm.onsubmit = async (e) => {
+                            e.preventDefault();
+                            const repoUrl = document.getElementById("dockerRepoUrl").value;
+                            const branch = document.getElementById("dockerBranch").value || "main";
+                            const customPort = document.getElementById("dockerCustomPort").value;
+                            const dockerStatusMsg = document.getElementById("dockerStatusMsg");
+                            const submitBtn = document.getElementById("submitDockerBtn");
+
+                            if (dockerStatusMsg) dockerStatusMsg.textContent = "🐳 Cloning, Building Docker image & Starting container... Please wait (~30s)";
+                            if (submitBtn) submitBtn.disabled = true;
+
+                            try {
+                                const res = await fetch("/api/docker/deploy", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ repoUrl, branch, customPort })
+                                });
+
+                                const result = await res.json();
+                                if (!res.ok || !result.success) {
+                                    throw new Error(result.error || "Container deployment failed");
+                                }
+
+                                if (dockerStatusMsg) dockerStatusMsg.textContent = "✅ Container running! Opening live URL...";
+                                setTimeout(() => {
+                                    window.open(result.data.publicUrl, "_blank");
+                                    window.location.reload();
+                                }, 1000);
+                            } catch (err) {
+                                if (dockerStatusMsg) dockerStatusMsg.textContent = "❌ " + err.message;
+                                if (submitBtn) submitBtn.disabled = false;
+                            }
+                        };
+                    }
+                </script>
             </body>
             </html>`);
         
@@ -1400,7 +1596,8 @@ app.get("/drive-files", async (req, res) => {
         });
 
         const response = await drive.files.list({
-            pageSize: 20,
+            q: "trashed = false",
+            pageSize: 50,
             fields: "files(id, name)"
         });
 
@@ -1448,15 +1645,17 @@ app.get("/drive-files", async (req, res) => {
 // ROUTES
 // ==============================
 
-app.use("/", deployRoutes);
-app.use("/", siteRoutes);
 app.use("/api", aiRoutes);
+app.use("/", deployRoutes);
+app.use("/", dockerRoutes);
+app.use("/", siteRoutes);
 
 
 // ==============================
 // SERVER
 // ==============================
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
     console.log(`🚀 DEEHOST running on port ${PORT}`);
+    await dbService.initDb();
 });

@@ -2,8 +2,8 @@ const express = require("express");
 const router = express.Router();
 
 const fs = require("fs-extra");
-
 const { getDrive } = require("../services/googleDriveService");
+const dbService = require("../services/dbService");
 
 const BASE_URL =
     process.env.NODE_ENV === "production"
@@ -25,6 +25,13 @@ router.get("/deploy/:folderId", async (req, res) => {
         }
 
         const folderId = req.params.folderId;
+
+        // Auto-redirect if site is already deployed
+        const existingDep = await dbService.getDeploymentByFolderId(folderId);
+
+        if (existingDep && req.query.redeploy !== "true") {
+            return res.redirect(`/${existingDep.slug}`);
+        }
 
         res.send(`
             <!doctype html>
@@ -1074,14 +1081,7 @@ router.post("/deploy/:folderId/confirm", async (req, res) => {
         const slug = getProjectSlug(projectId);
         deployment.slug = slug;
 
-        let deployments = {};
-        if (await fs.pathExists("./deployments.json")) {
-            deployments = await fs.readJson("./deployments.json");
-        }
-
-        deployments[slug] = deployment;
-
-        await fs.writeJson("./deployments.json", deployments, { spaces: 2 });
+        await dbService.saveDeployment(slug, deployment);
 
         const publicUrl = `${BASE_URL}/${slug}`;
 
@@ -1114,7 +1114,8 @@ async function buildDeployment(folderId, req) {
 
     const deployment = {
         folderId,
-        public: true
+        public: true,
+        accessToken: req.user?.accessToken || null
     };
 
     files.forEach((file) => {

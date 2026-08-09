@@ -6,6 +6,14 @@ deployments.json
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+node_modules/
+.env
+deployments.json
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # OS files
 .DS_Store
@@ -13,3 +21,4 @@ Thumbs.db
 
 # vscode
 .vscode/settings.json
+workspace/
